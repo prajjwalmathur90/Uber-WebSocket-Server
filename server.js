@@ -1,0 +1,71 @@
+import { app, server, io } from "./config/app.config.js";
+import { PORT } from "./config/env.js";
+import { notFound, errorHandler } from "./middlewares/errorMiddleware.js";
+import { connectRedis } from "./config/redisClient.js";
+import notificationRouter from "./routes/notification.route.js";
+import {
+  setDriverSocket,
+  getDriverIdBySocketId,
+  removeDriverSocket,
+} from "./services/notification.service.js";
+
+app.get("/", (_req, res) => {
+  res.status(200).json({ message: "Server is running" });
+});
+
+app.use("/api/notifications", notificationRouter);
+
+io.on("connection", (socket) => {
+  console.log("New Connection ", socket.id);
+
+  socket.on("driver-login", async (data) => {
+    try {
+      const { driverId } = data ?? {};
+      if (
+        (typeof driverId !== "string" && typeof driverId !== "number") ||
+        String(driverId).trim() === ""
+      ) {
+        socket.emit("login-error", {
+          message: "Valid driverId is required",
+        });
+        return;
+      }
+
+      await setDriverSocket(String(driverId), socket.id);
+
+      socket.emit("login-success", {
+        message: "Successfully connected",
+        driverId,
+      });
+    } catch (error) {
+      console.error("Error handling driver-login:", error);
+      socket.emit("login-error", {
+        message: "Failed to login driver",
+      });
+    }
+  });
+
+  socket.on("disconnect", async () => {
+    try {
+      const driverId = await getDriverIdBySocketId(socket.id);
+      if (!driverId) return;
+
+      await removeDriverSocket(driverId);
+
+      io.emit("driver-disconnected", {
+        message: "Driver disconnected",
+        driverId,
+      });
+    } catch (error) {
+      console.error("Error handling disconnect:", error);
+    }
+  });
+});
+
+app.use(notFound);
+app.use(errorHandler);
+
+server.listen(PORT, async () => {
+  await connectRedis();
+  console.log(`Server is running on port ${PORT}`);
+});
