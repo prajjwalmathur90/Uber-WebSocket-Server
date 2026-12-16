@@ -1,5 +1,6 @@
-import { app, server, io } from "./config/app.config.js";
-import { PORT } from "./config/env.js";
+import path from "path";
+import { app, server, io, rootDir } from "./config/app.config.js";
+import { PORT, API_URL, SOCKET_URL } from "./config/env.js";
 import { notFound, errorHandler } from "./middlewares/errorMiddleware.js";
 import { connectRedis } from "./config/redisClient.js";
 import notificationRouter from "./routes/notification.route.js";
@@ -11,6 +12,16 @@ import {
 
 app.get("/", (_req, res) => {
   res.status(200).json({ message: "Server is running" });
+});
+
+app.get("/public.html", (_req, res) => {
+  res.sendFile(path.join(rootDir, "public.html"));
+});
+
+app.get("/env.js", (_req, res) => {
+  res
+    .type("application/javascript")
+    .send(`window.ENV = ${JSON.stringify({ API_URL, SOCKET_URL })};`);
 });
 
 app.use("/api/notifications", notificationRouter);
@@ -32,6 +43,7 @@ io.on("connection", (socket) => {
       }
 
       await setDriverSocket(String(driverId), socket.id);
+      console.log("Driver logged in:", driverId, "->", socket.id);
 
       socket.emit("login-success", {
         message: "Successfully connected",
@@ -51,6 +63,7 @@ io.on("connection", (socket) => {
       if (!driverId) return;
 
       await removeDriverSocket(driverId);
+      console.log("Driver disconnected:", driverId, "->", socket.id);
 
       io.emit("driver-disconnected", {
         message: "Driver disconnected",

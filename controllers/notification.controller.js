@@ -1,9 +1,20 @@
 import { io } from "../config/app.config.js";
-import { getDriverSocket } from "../services/notification.service.js";
+import {
+  getDriverSocket,
+  removeDriverSocket,
+} from "../services/notification.service.js";
 
 export async function notifyDrivers(req, res) {
   try {
-    const { rideId, rideInfo, driverIds } = req.body;
+    const { rideId, rideInfo, driverIds } = req.body ?? {};
+    if (!rideId || !Array.isArray(driverIds)) {
+      return res.status(400).json({
+        data: null,
+        success: false,
+        message: "rideId and driverIds array are required",
+      });
+    }
+
     const notificationData = {
       rideId,
       rideInfo,
@@ -16,13 +27,20 @@ export async function notifyDrivers(req, res) {
     for (const driverId of driverIds) {
       const socketId = await getDriverSocket(driverId);
 
-      if (socketId) {
+      if (socketId && io.sockets.sockets.has(socketId)) {
         io.to(socketId).emit("new-ride-notification", notificationData);
         notifiedDrivers.push(driverId);
       } else {
+        if (socketId) {
+          await removeDriverSocket(driverId);
+        }
         failedDrivers.push(driverId);
       }
     }
+
+    console.log(
+      `Notify ride ${rideId}: notified=${notifiedDrivers.length}, failed=${failedDrivers.length}`
+    );
 
     const result = { notifiedDrivers, failedDrivers };
     return res.status(200).json({

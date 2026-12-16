@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Driver Console</title>
+    <link rel="stylesheet" href="/public/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">Driver Console</span>
+        </div>
+        <div id="connectionStatus" class="status-pill disconnected">
+          <span class="status-dot"></span>
+          <span class="status-text">Disconnected</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel login-panel">
+        <div class="panel-header">
+          <h2>Driver Sign In</h2>
+          <p class="panel-subtitle">Authenticate to receive ride requests.</p>
+        </div>
+
+        <div class="login-form">
+          <div class="field">
+            <label for="email">Email</label>
+            <input
+              type="email"
+              id="email"
+              placeholder="driver@example.com"
+              value="driver@example.com"
+              autocomplete="email"
+            />
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+            <input
+              type="password"
+              id="password"
+              placeholder="Enter password"
+              value="password123"
+              autocomplete="current-password"
+            />
+          </div>
+
+          <button id="loginBtn" type="button" onclick="login()">
+            Go Online
+          </button>
+
+          <p id="loginFeedback" class="feedback" hidden></p>
+        </div>
+      </section>
+
+      <section class="panel notifications-panel">
+        <div class="panel-header row">
+          <div>
+            <h2>Ride Requests</h2>
+            <p class="panel-subtitle">Incoming dispatches assigned to you.</p>
+          </div>
+          <span id="notificationCount" class="count-tag">0 active</span>
+        </div>
+
+        <div id="rideNotifications" class="notifications-list">
+          <div class="empty-state">
+            <p class="empty-title">No active requests</p>
+            <p class="empty-copy">
+              New ride notifications will appear here once you are online.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/env.js"></script>
+    <script src="/axios/axios.min.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/public/app.js"></script>
+  </body>
+</html>

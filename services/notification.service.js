@@ -1,11 +1,11 @@
 import redisClient from "../config/redisClient.js";
 
 export async function setDriverSocket(driverId, socketId) {
-  await redisClient.hSet("driver_sockets", driverId, socketId);
+  await redisClient.hSet("driver_sockets", String(driverId), socketId);
 }
 
 export async function getDriverSocket(driverId) {
-  await redisClient.hGet("driver_sockets", driverId);
+  return await redisClient.hGet("driver_sockets", String(driverId));
 }
 
 export async function getDriverIdBySocketId(socketId) {
@@ -20,5 +20,5 @@ export async function getDriverIdBySocketId(socketId) {
 
 export async function removeDriverSocket(driverId) {
   if (!driverId) return 0;
-  return await redisClient.hDel("driver_sockets", driverId);
+  return await redisClient.hDel("driver_sockets", String(driverId));
 }
