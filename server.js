@@ -31,13 +31,20 @@ io.on("connection", (socket) => {
 
   socket.on("driver-login", async (data) => {
     try {
-      const { driverId } = data ?? {};
+      const { driverId, role } = data ?? {};
       if (
         (typeof driverId !== "string" && typeof driverId !== "number") ||
         String(driverId).trim() === ""
       ) {
         socket.emit("login-error", {
           message: "Valid driverId is required",
+        });
+        return;
+      }
+
+      if (role !== undefined && String(role).trim().toLowerCase() !== "driver") {
+        socket.emit("login-error", {
+          message: "Only drivers can connect to dispatch",
         });
         return;
       }

@@ -3,6 +3,7 @@ const { API_URL, SOCKET_URL } = window.ENV;
 let socket = null;
 let currentDriverId = null;
 let currentDriverName = null;
+let currentDriverRole = null;
 let currentRideNotifications = new Map();
 let token = null;
 
@@ -39,6 +40,7 @@ function setSocketUpEvents() {
       socket.emit("driver-login", {
         driverId: currentDriverId,
         name: currentDriverName,
+        role: currentDriverRole,
       });
     }
   });
@@ -145,9 +147,24 @@ async function login() {
       throw new Error("Driver ID missing in login response");
     }
 
+    const role = String(
+      user.role ?? user.userType ?? user.type ?? data?.data?.role ?? data?.role ?? ""
+    )
+      .trim()
+      .toLowerCase();
+
+    if (role !== "driver") {
+      showLoginFeedback(
+        "Access denied: only drivers can connect and wait for a ride.",
+        true
+      );
+      return;
+    }
+
     token = data?.data?.token || data?.token || null;
     currentDriverId = String(driverId);
     currentDriverName = user.name || email.split("@")[0];
+    currentDriverRole = role;
     showLoginFeedback("Authenticated. Connecting socket...", false);
 
     connectToWebSocket();
@@ -156,6 +173,7 @@ async function login() {
       socket.emit("driver-login", {
         driverId: currentDriverId,
         name: currentDriverName,
+        role: currentDriverRole,
       });
     }
   } catch (error) {
