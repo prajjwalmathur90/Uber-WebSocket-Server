@@ -5,6 +5,7 @@ let currentDriverId = null;
 let currentDriverName = null;
 let currentDriverRole = null;
 let currentRideNotifications = new Map();
+const acceptedRideIds = new Set();
 let token = null;
 
 function connectToWebSocket() {
@@ -30,8 +31,13 @@ function setSocketUpEvents() {
   });
 
   socket.on("new-ride-notification", (data) => {
-    currentRideNotifications.set(data.rideId, data);
+    const rideId = String(data.rideId);
+    currentRideNotifications.set(rideId, { ...data, rideId });
     updateRideNotificationsDisplay();
+  });
+
+  socket.on("ride-accepted", (data) => {
+    markRideAccepted(data?.rideId);
   });
 
   socket.on("connect", () => {
@@ -78,13 +84,17 @@ function updateRideNotificationsDisplay() {
     const source = info.source || {};
     const destination = info.destination || {};
     const fare = info.estimatedFare || info.fare || "N/A";
+    const isAccepted = acceptedRideIds.has(rideId);
 
     const rideRequest = document.createElement("div");
-    rideRequest.className = "ride-notification";
+    rideRequest.className = isAccepted
+      ? "ride-notification accepted"
+      : "ride-notification";
     rideRequest.id = `ride-${rideId}`;
     rideRequest.innerHTML = `
       <div class="ride-header">
         <span class="ride-id">ID: ${rideId}</span>
+        ${isAccepted ? '<span class="ride-status">Ride Accepted</span>' : ""}
         <span class="ride-fare">${fare}</span>
       </div>
       <div class="ride-route">
@@ -103,10 +113,17 @@ function updateRideNotificationsDisplay() {
           </div>
         </div>
       </div>
-      <button class="confirm-btn" type="button" onclick="confirmRide('${rideId}')">
-        Confirm Booking
+      <button class="confirm-btn" type="button" ${isAccepted ? "disabled" : ""}>
+        ${isAccepted ? "Ride Accepted" : "Confirm Booking"}
       </button>
     `;
+
+    if (!isAccepted) {
+      rideRequest
+        .querySelector(".confirm-btn")
+        .addEventListener("click", () => confirmRide(rideId));
+    }
+
     container.appendChild(rideRequest);
   });
 }
@@ -115,12 +132,73 @@ function updateConnectionStatus(connected) {
   const statusEl = document.getElementById("connectionStatus");
   const textEl = statusEl.querySelector(".status-text");
 
-  if (connected) {
-    statusEl.className = "status-pill connected";
-    textEl.textContent = "Connected";
-  } else {
+  if (!connected) {
     statusEl.className = "status-pill disconnected";
     textEl.textContent = "Disconnected";
+    return;
+  }
+
+  if (acceptedRideIds.size > 0) {
+    statusEl.className = "status-pill on-ride";
+    textEl.textContent = "Ride Accepted";
+  } else {
+    statusEl.className = "status-pill connected";
+    textEl.textContent = "Connected";
+  }
+}
+
+function markRideAccepted(rideId) {
+  if (!rideId) return;
+  const id = String(rideId);
+  acceptedRideIds.add(id);
+  updateConnectionStatus(true);
+  updateRideNotificationsDisplay();
+}
+
+function removeRideNotification(rideId) {
+  if (!rideId) return;
+  const id = String(rideId);
+  if (acceptedRideIds.has(id)) return;
+  if (currentRideNotifications.delete(id)) {
+    updateRideNotificationsDisplay();
+  }
+}
+
+async function confirmRide(rideId) {
+  const id = String(rideId);
+  const card = document.getElementById(`ride-${id}`);
+  const btn = card?.querySelector(".confirm-btn");
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Confirming...";
+  }
+
+  try {
+    await axios.post(
+      `${API_URL}/api/drivers/confirm`,
+      { rideId: id },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    markRideAccepted(id);
+    showLoginFeedback(`Ride ${id} accepted.`, false);
+  } catch (error) {
+    console.error("Confirm booking error:", error);
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Confirm Booking";
+    }
+    showLoginFeedback(
+      error.response?.data?.message ||
+        error.message ||
+        "Failed to confirm booking",
+      true
+    );
   }
 }
 

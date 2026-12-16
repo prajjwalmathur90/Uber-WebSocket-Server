@@ -96,6 +96,16 @@ body {
   background: var(--green);
 }
 
+.status-pill.on-ride {
+  background: var(--green-bg);
+  border-color: var(--green-border);
+  color: #065f46;
+}
+
+.status-pill.on-ride .status-dot {
+  background: var(--green);
+}
+
 .status-pill.disconnected {
   background: var(--surface-muted);
   border-color: var(--border);
@@ -275,6 +285,21 @@ button:disabled {
   padding: 16px;
   background: var(--surface);
   animation: fadeIn 0.18s ease-out;
+}
+
+.ride-notification.accepted {
+  border-color: var(--green-border);
+  background: #f8fffc;
+}
+
+.ride-status {
+  font-size: 12px;
+  font-weight: 600;
+  color: #065f46;
+  background: var(--green-bg);
+  border: 1px solid var(--green-border);
+  border-radius: 999px;
+  padding: 3px 10px;
 }
 
 .ride-header {
